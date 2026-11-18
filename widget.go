@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"time"
 )
 
 const (
@@ -20,8 +21,17 @@ func run(prefix, suffix string) error {
 	if err != nil {
 		return err
 	}
-	if !cacheFresh(p, provider) {
+	fresh := cacheFresh(p, provider)
+	if !fresh {
 		startRefresh(p, provider)
+	}
+	if exists(p.errMark) {
+		fmt.Printf("%s%s %s error%s\n", prefix, icon("@codex_quota_error_icon", defaultErrorIcon), provider, suffix)
+		return nil
+	}
+	if !fresh {
+		fmt.Printf("%s%s %s updating%s\n", prefix, icon("@codex_quota_icon", defaultIcon), provider, suffix)
+		return nil
 	}
 	body, err := os.ReadFile(p.cache)
 	if err == nil {
@@ -29,13 +39,10 @@ func run(prefix, suffix string) error {
 		if err := json.Unmarshal(body, &value); err != nil {
 			return err
 		}
-		if text := format(value); text != "" {
+		if text := format(value, time.Now()); text != "" {
 			fmt.Printf("%s%s %s%s\n", prefix, icon("@codex_quota_icon", defaultIcon), text, suffix)
 		}
 		return nil
-	}
-	if exists(p.errMark) {
-		fmt.Printf("%s%s %s error%s\n", prefix, icon("@codex_quota_error_icon", defaultErrorIcon), provider, suffix)
 	}
 	return nil
 }

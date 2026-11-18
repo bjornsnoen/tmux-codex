@@ -51,7 +51,7 @@ func cacheFresh(p paths, provider string) bool {
 	if err != nil || time.Since(info.ModTime()) >= cacheTTL {
 		return false
 	}
-	if provider != "opencode" {
+	if provider != "opencode" || os.Getenv("OPENCODE_AUTH_PATH") == "" {
 		return true
 	}
 	authPath, err := opencodeAuthPath()
@@ -89,9 +89,7 @@ func refresh(p paths, provider string) error {
 	defer os.Remove(p.lock)
 	value, err := fetch(provider)
 	if err != nil {
-		if !exists(p.cache) {
-			_ = os.WriteFile(p.errMark, nil, 0o644)
-		}
+		_ = os.WriteFile(p.errMark, nil, 0o644)
 		return err
 	}
 	body, err := json.Marshal(value)

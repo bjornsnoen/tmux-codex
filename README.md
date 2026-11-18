@@ -1,11 +1,11 @@
 # tmux-codex
 
 Shows the remaining OpenAI Codex quota from your existing OpenCode ChatGPT
-login in the tmux status line, for example ` 5h 73% · 7d 54% · C 123.45`.
+login in the tmux status line, for example ` 5h 73% ◑ · 7d 54% ◕ · C 123.45`.
 
 ## Requirements
 
-- OpenCode logged in to OpenAI through `opencode auth login`
+- OpenCode V2 logged in to OpenAI through `opencode auth login`
 - Go toolchain (`codex.tmux` builds a small native binary on install)
 
 This plugin uses OpenCode's existing OAuth credentials. It does not require the
@@ -60,19 +60,30 @@ set -g @codex_quota_error_icon '!'
 
 - With `@codex_quota_provider 'opencode'`, the widget calls
   `https://chatgpt.com/backend-api/wham/usage` with the
-  OpenCode OAuth token and ChatGPT account ID in
-  `$XDG_DATA_HOME/opencode/auth.json` (default:
-  `~/.local/share/opencode/auth.json`). `OPENCODE_AUTH_PATH` is respected.
+  active OpenAI account's OAuth token and ChatGPT account ID obtained internally
+  through `opencode api get /api/credential`. Credentials are never printed or
+  cached. OpenCode V2 stores and refreshes credentials in its server database;
+  its legacy `auth.json` is no longer updated after migration.
+- An explicit `OPENCODE_AUTH_PATH` still selects a legacy auth file instead.
+  Relative paths are resolved under `$XDG_DATA_HOME` (default: `~/.local/share`).
 - The response is cached for five minutes under `$TMUX_TMPDIR/tmux-codex`, or
   `$XDG_CACHE_HOME/tmux-codex`, or `~/.cache/tmux-codex`.
-- A stale cache is rendered immediately while a detached process refreshes it,
-  so tmux status rendering does not wait for a network request.
+- An expired cache shows `updating` while a detached process refreshes it,
+  so tmux status rendering does not wait for a network request. Failed refreshes
+  show an error instead of silently displaying old percentages.
+- To diagnose a refresh failure, run `~/.tmux/plugins/tmux-codex/bin/codex-quota --refresh`.
+  OpenCode owns token refresh; the widget does not rotate or write credentials.
 - The cache contains only normalized quota data, never OAuth credentials.
 - The five-hour and weekly limits are identified by their durations (300 and
   10,080 minutes). If OpenAI omits either window, the widget omits that field.
+- Circle fill shows time remaining until reset, rounded up to the next quarter:
+  `●` >75%, `◕` >50–75%, `◑` >25–50%, `◔` >0–25%, and `○` when reset is due.
+  Percentages still show quota remaining, independently of the circles. Indicators
+  count down from cached reset timestamps without extra requests and are omitted
+  when the timestamp is unavailable.
 - Credits are shown only when a finite positive balance is available. Unlimited
   credits are shown as `C inf`.
-- If OpenCode refreshes its OAuth login, the auth file modification time causes
-  the quota cache to refresh early.
+- When using an explicit legacy auth file, its modification time causes the
+  quota cache to refresh early. V2 credentials are reread on each five-minute refresh.
 - With `@codex_quota_provider 'codex'`, the widget asks `codex app-server` for
   `account/rateLimits/read`; the Codex CLI manages its own authentication.

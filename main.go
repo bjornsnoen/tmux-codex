@@ -35,6 +35,7 @@ func main() {
 	}
 	if *refreshOnly {
 		if err := refresh(p, selected); err != nil {
+			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 		return

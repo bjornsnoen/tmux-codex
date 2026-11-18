@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestNormalizeFindsWindowsByDuration(t *testing.T) {
 	usage := usageResponse{}
@@ -20,7 +23,7 @@ func TestFormatHandlesMissingFiveHourAndCredits(t *testing.T) {
 	got := format(snapshot{
 		Weekly:  &window{UsedPercent: 46},
 		Credits: &credits{HasCredits: true, Balance: "123.45"},
-	})
+	}, time.Now())
 	if want := "7d 54% · C 123.45"; got != want {
 		t.Fatalf("format = %q, want %q", got, want)
 	}
@@ -30,7 +33,7 @@ func TestFormatHidesZeroCredits(t *testing.T) {
 	got := format(snapshot{
 		Weekly:  &window{UsedPercent: 0},
 		Credits: &credits{HasCredits: false, Balance: "0"},
-	})
+	}, time.Now())
 	if want := "7d 100%"; got != want {
 		t.Fatalf("format = %q, want %q", got, want)
 	}

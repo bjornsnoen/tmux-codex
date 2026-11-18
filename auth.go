@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 )
@@ -38,17 +41,44 @@ func openCodeDataDir() (string, error) {
 }
 
 func readAuth() (authFile, error) {
-	path, err := opencodeAuthPath()
-	if err != nil {
-		return authFile{}, err
-	}
-	body, err := os.ReadFile(path)
-	if err != nil {
-		return authFile{}, err
-	}
 	var auth authFile
-	if err := json.Unmarshal(body, &auth); err != nil {
-		return authFile{}, err
+	if os.Getenv("OPENCODE_AUTH_PATH") != "" {
+		path, err := opencodeAuthPath()
+		if err != nil {
+			return authFile{}, err
+		}
+		body, err := os.ReadFile(path)
+		if err != nil {
+			return authFile{}, err
+		}
+		if err := json.Unmarshal(body, &auth); err != nil {
+			return authFile{}, errors.New("invalid legacy OpenCode auth file")
+		}
+	} else {
+		// V2 migrates auth.json into SQLite and never writes refreshed tokens back.
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		body, err := exec.CommandContext(ctx, "opencode", "api", "get", "/api/credential").Output()
+		if err != nil {
+			return authFile{}, fmt.Errorf("OpenCode credential request failed: %w", err)
+		}
+		var response struct {
+			Data []struct {
+				IntegrationID string          `json:"integrationID"`
+				Active        bool            `json:"active"`
+				Value         oauthCredential `json:"value"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(body, &response); err != nil {
+			return authFile{}, errors.New("invalid OpenCode credential response")
+		}
+		for _, entry := range response.Data {
+			if entry.IntegrationID == "openai" && entry.Active {
+				auth.OpenAI = entry.Value
+				auth.OpenAI.AccountID = entry.Value.Metadata.AccountID
+				break
+			}
+		}
 	}
 	if auth.OpenAI.Type != "oauth" || auth.OpenAI.Access == "" || auth.OpenAI.AccountID == "" {
 		return authFile{}, errors.New("OpenCode is not logged into OpenAI with OAuth")

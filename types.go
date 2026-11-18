@@ -1,12 +1,17 @@
 package main
 
 type authFile struct {
-	OpenAI struct {
-		Type      string `json:"type"`
-		Access    string `json:"access"`
-		Expires   int64  `json:"expires"`
-		AccountID string `json:"accountId"`
-	} `json:"openai"`
+	OpenAI oauthCredential `json:"openai"`
+}
+
+type oauthCredential struct {
+	Type      string `json:"type"`
+	Access    string `json:"access"`
+	Expires   int64  `json:"expires"`
+	AccountID string `json:"accountId"`
+	Metadata  struct {
+		AccountID string `json:"accountID"`
+	} `json:"metadata"`
 }
 
 type usageResponse struct {
