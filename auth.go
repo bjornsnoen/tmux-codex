@@ -74,14 +74,20 @@ func readAuth() (authFile, error) {
 		}
 		for _, entry := range response.Data {
 			if entry.IntegrationID == "openai" && entry.Active {
+				if entry.Value.MethodID == "chatgpt-token-sharing" {
+					return authFile{}, errors.New(`ChatGPT quota is unavailable with OpenCode's "Sign in with ChatGPT"; use a legacy Codex login in OpenCode or select the codex provider`)
+				}
 				auth.OpenAI = entry.Value
 				auth.OpenAI.AccountID = entry.Value.Metadata.AccountID
 				break
 			}
 		}
 	}
-	if auth.OpenAI.Type != "oauth" || auth.OpenAI.Access == "" || auth.OpenAI.AccountID == "" {
+	if auth.OpenAI.Type != "oauth" || auth.OpenAI.Access == "" {
 		return authFile{}, errors.New("OpenCode is not logged into OpenAI with OAuth")
+	}
+	if auth.OpenAI.AccountID == "" {
+		return authFile{}, errors.New("OpenCode OAuth credential is missing the ChatGPT account ID required for quota lookups")
 	}
 	if auth.OpenAI.Expires > 0 && auth.OpenAI.Expires <= time.Now().UnixMilli() {
 		return authFile{}, errors.New("OpenCode OAuth access token has expired")

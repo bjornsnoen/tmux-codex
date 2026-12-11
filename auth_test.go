@@ -25,7 +25,7 @@ func stubOpenCode(t *testing.T, response string, fail bool) {
 func TestReadV2AuthSelectsActiveOpenAIAccount(t *testing.T) {
 	stubOpenCode(t, `{"data":[
 		{"integrationID":"anthropic","active":true,"value":{"type":"key"}},
-		{"integrationID":"openai","active":false,"value":{"type":"oauth","access":"old","metadata":{"accountID":"old"}}},
+		{"integrationID":"openai","active":false,"value":{"type":"oauth","methodID":"chatgpt-token-sharing","access":"old"}},
 		{"integrationID":"openai","active":true,"value":{"type":"oauth","access":"current","expires":4102444800000,"metadata":{"accountID":"active"}}}
 	]}`, false)
 	auth, err := readAuth()
@@ -34,6 +34,16 @@ func TestReadV2AuthSelectsActiveOpenAIAccount(t *testing.T) {
 	}
 	if auth.OpenAI.Access != "current" || auth.OpenAI.AccountID != "active" {
 		t.Fatal("did not select the active V2 OpenAI OAuth account")
+	}
+}
+
+func TestReadV2AuthExplainsUnsupportedChatGPTLogin(t *testing.T) {
+	stubOpenCode(t, `{"data":[
+		{"integrationID":"openai","active":true,"value":{"type":"oauth","methodID":"chatgpt-token-sharing","access":"test"}}
+	]}`, false)
+	_, err := readAuth()
+	if err == nil || !strings.Contains(err.Error(), "legacy Codex login") {
+		t.Fatal("expected a quota-specific error with a supported login option")
 	}
 }
 

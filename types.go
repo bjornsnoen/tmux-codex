@@ -6,6 +6,7 @@ type authFile struct {
 
 type oauthCredential struct {
 	Type      string `json:"type"`
+	MethodID  string `json:"methodID"`
 	Access    string `json:"access"`
 	Expires   int64  `json:"expires"`
 	AccountID string `json:"accountId"`

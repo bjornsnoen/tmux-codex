@@ -1,17 +1,38 @@
 # tmux-codex
 
-Shows the remaining OpenAI Codex quota from your existing OpenCode ChatGPT
-login in the tmux status line, for example ` 5h 73% ◑ · 7d 54% ◕ · C 123.45`.
+Shows remaining OpenAI Codex quota in the tmux status line, for example
+` 5h 73% ◑ · 7d 54% ◕ · C 123.45`. By default, it reuses a legacy Codex login
+made inside OpenCode V2.
 
-## Requirements
+## Connect OpenAI in OpenCode
 
-- OpenCode V2 logged in to OpenAI through `opencode auth login`
-- Go toolchain (`codex.tmux` builds a small native binary on install)
+The default `opencode` provider requires **Codex browser (legacy)** or
+**Codex device code (legacy)**. OpenCode's **Sign in with ChatGPT** option works
+for model requests, but its token is rejected by the
+[Codex usage endpoint](https://github.com/openai/codex/issues/54219).
 
-This plugin uses OpenCode's existing OAuth credentials. It does not require the
-Codex CLI, an OpenAI API key, or a second OpenAI login by default.
+In OpenCode, choose `/connect` → **OpenAI** → **Codex browser (legacy)**, or run:
+
+```sh
+opencode auth login openai --method chatgpt-browser
+```
+
+For **Codex device code (legacy)**, use `--method chatgpt-headless` instead.
+Make the legacy login the active OpenAI credential if you have multiple logins.
+The default provider uses that OpenCode login directly, without the Codex CLI
+or an API key.
+
+If the plugin is already installed, refresh immediately after switching logins:
+
+```sh
+~/.tmux/plugins/tmux-codex/bin/codex-quota --refresh
+```
+
+For a manual install, use the binary under your plugin directory instead.
 
 ## Installation
+
+Install the Go toolchain first: `codex.tmux` builds the widget when the plugin loads.
 
 ### With TPM
 
@@ -47,8 +68,9 @@ set -ga status-right "#(~/.tmux/plugins/tmux-codex/bin/codex-quota --prefix '#[f
 ## Options
 
 ```tmux
-# Authentication source (default: opencode).
+# Quota source (default: OpenCode's active legacy Codex login).
 set -g @codex_quota_provider 'opencode'
+# To use a separate ChatGPT login in the Codex CLI instead:
 # set -g @codex_quota_provider 'codex'
 
 # Defaults require a Nerd Font.
